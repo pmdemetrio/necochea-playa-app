@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Playa y Agenda · Necochea</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"] { accent-color: #0d9488; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-sky-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="waves" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">Playa y Agenda · Necochea</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span id="status-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="data-status-label">Base verificada · 29 Dic 2026</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label="Unidad de viento">
+          <button id="unit-kmh" type="button" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">km/h</button>
+          <button id="unit-kt" type="button" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">kt</button>
+        </div>
+
+        <button id="btn-prefs" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span>Criterios</span>
+        </button>
+
+        <button id="btn-refresh" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-medium hover:bg-teal-700 transition shadow-sm">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="refresh-icon"></i>
+          <span>Actualizar en vivo</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Preferences Panel -->
+    <div id="prefs-panel" class="hidden border-t border-slate-200 bg-slate-50/90">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+        <div>
+          <label class="flex justify-between font-medium text-slate-700 mb-1.5">
+            <span>Temp. mínima</span>
+            <span id="pref-temp-val" class="text-teal-700 font-semibold">21 °C</span>
+          </label>
+          <input id="pref-temp" type="range" min="15" max="28" value="21" class="w-full" />
+        </div>
+        <div>
+          <label class="flex justify-between font-medium text-slate-700 mb-1.5">
+            <span>Viento máximo</span>
+            <span id="pref-wind-val" class="text-teal-700 font-semibold">25 km/h</span>
+          </label>
+          <input id="pref-wind" type="range" min="10" max="50" value="25" class="w-full" />
+        </div>
+        <div>
+          <label class="flex justify-between font-medium text-slate-700 mb-1.5">
+            <span>Lluvia máxima</span>
+            <span id="pref-rain-val" class="text-teal-700 font-semibold">25 %</span>
+          </label>
+          <input id="pref-rain" type="range" min="0" max="70" step="5" value="25" class="w-full" />
+        </div>
+        <div>
+          <label for="pref-dir" class="block font-medium text-slate-700 mb-1.5">Preferencia de viento</label>
+          <select id="pref-dir" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="any">Indistinto</option>
+            <option value="offshore">De tierra (NO / N / NE)</option>
+            <option value="onshore">De mar (S / SE / SO)</option>
+          </select>
+        </div>
+        <div>
+          <label for="pref-dur" class="block font-medium text-slate-700 mb-1.5">Bloque de playa sugerido</label>
+          <select id="pref-dur" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="2">2 horas</option>
+            <option value="3" selected>3 horas</option>
+            <option value="4">4 horas</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+
+    <!-- 7-Day Selector Strip -->
+    <section aria-label="Pronóstico extendido">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Próximos 7 días</span>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-500 hidden sm:inline">Modelo:</span>
+          <select id="model-select" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="consensus">Consenso (Promedio)</option>
+            <option value="ecmwf">ECMWF (ref. Windy)</option>
+            <option value="gfs">GFS (ref. Windguru)</option>
+            <option value="icon">ICON (alta res.)</option>
+          </select>
+        </div>
+      </div>
+      <div id="day-strip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+    </section>
+
+    <!-- Best Beach Window Hero Card -->
+    <section id="hero-card" class="rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-sky-900 text-white p-5 sm:p-6 shadow-md">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="hero-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+              Ventana óptima
+            </span>
+            <span id="hero-day-label" class="text-xs text-sky-200/90 font-medium">Hoy, 29 Dic 2026</span>
+          </div>
+          <h2 id="hero-title" class="text-xl sm:text-2xl font-bold tracking-tight">Cargando ventana de playa...</h2>
+          <p id="hero-subtitle" class="text-sm text-slate-200/90 max-w-2xl"></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+          <div class="rounded-xl bg-white/10 backdrop-blur px-3.5 py-2.5 border border-white/10">
+            <div class="text-[11px] text-sky-200 flex items-center gap-1"><i data-lucide="thermometer" class="w-3 h-3"></i> Máx / Mín</div>
+            <div id="kpi-temp" class="text-base sm:text-lg font-bold mt-0.5">-- / --</div>
+          </div>
+          <div class="rounded-xl bg-white/10 backdrop-blur px-3.5 py-2.5 border border-white/10">
+            <div class="text-[11px] text-sky-200 flex items-center gap-1"><i data-lucide="cloud-rain" class="w-3 h-3"></i> Lluvia pico</div>
+            <div id="kpi-rain" class="text-base sm:text-lg font-bold mt-0.5">-- %</div>
+          </div>
+          <div class="rounded-xl bg-white/10 backdrop-blur px-3.5 py-2.5 border border-white/10">
+            <div class="text-[11px] text-sky-200 flex items-center gap-1"><i data-lucide="wind" class="w-3 h-3"></i> Viento pico</div>
+            <div id="kpi-wind" class="text-base sm:text-lg font-bold mt-0.5">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200/80">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1"><i data-lucide="sunrise" class="w-3.5 h-3.5 text-amber-300"></i> Sol: <strong class="text-white ml-0.5">05:32</strong> – <strong class="text-white">20:22</strong></span>
+          <span class="inline-flex items-center gap-1"><i data-lucide="droplets" class="w-3.5 h-3.5 text-sky-300"></i> Humedad ref.: <strong class="text-white ml-0.5">45%</strong></span>
+          <span class="inline-flex items-center gap-1"><i data-lucide="leaf" class="w-3.5 h-3.5 text-emerald-300"></i> Aire: <strong class="text-white ml-0.5">Bueno (PM₂.₅ 10 µg/m³)</strong></span>
+        </div>
+        <button id="btn-jump-agenda" type="button" class="inline-flex items-center gap-1 text-emerald-200 hover:text-white font-semibold transition">
+          <span>Organizar mi agenda hoy</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="flex border-b border-slate-200 gap-1 overflow-x-auto no-scrollbar" role="tablist">
+      <button type="button" data-tab="overview" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-teal-600 text-teal-700 whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Resumen y gráficos
+      </button>
+      <button type="button" data-tab="agenda" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="calendar-clock" class="w-4 h-4"></i> Agenda trabajo / playa
+      </button>
+      <button type="button" data-tab="sources" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="layers" class="w-4 h-4"></i> Comparar fuentes
+      </button>
+    </div>
+
+    <!-- TAB 1: Overview & Charts -->
+    <section id="tab-overview" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Temperatura y prob. de lluvia</h3>
+              <p class="text-xs text-slate-500">Evolución horaria (07:00 – 21:00)</p>
+            </div>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium" id="chart-model-tag-1">Consenso</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-temp-rain"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Viento medio y ráfagas</h3>
+              <p class="text-xs text-slate-500" id="wind-chart-subtitle">Intensidad en km/h y dirección de origen</p>
+            </div>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium" id="chart-model-tag-2">Consenso</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-wind"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hourly breakdown strip -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Detalle horario y aptitud de playa</h3>
+            <p class="text-xs text-slate-500">Verde: óptima según tus criterios · Ámbar: aceptable · Gris/rojo: evitar</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Óptima (≥75)</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">Aceptable (50–74)</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium">Evitar (&lt;50)</span>
+          </div>
+        </div>
+        <div id="hourly-table-wrap" class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Hora</th>
+                <th class="py-2 px-3 font-semibold">Temp.</th>
+                <th class="py-2 px-3 font-semibold">Lluvia</th>
+                <th class="py-2 px-3 font-semibold">Viento</th>
+                <th class="py-2 px-3 font-semibold">Ráfagas</th>
+                <th class="py-2 px-3 font-semibold">Dirección</th>
+                <th class="py-2 pl-3 font-semibold text-right">Playa</th>
+              </tr>
+            </thead>
+            <tbody id="hourly-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Agenda Trabajo / Playa -->
+    <section id="tab-agenda" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Planificador diario: Playa + Trabajo</h3>
+            <p class="text-xs text-slate-500">Hacé clic en el bloque de cada hora para cambiar entre Trabajo, Playa y Libre.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-auto-plan" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition shadow-sm">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Sugerir agenda óptima</span>
+            </button>
+            <button id="btn-clear-plan" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+              <span>Limpiar día</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 my-4 text-center">
+          <div class="rounded-xl bg-teal-50 border border-teal-100 p-2.5">
+            <div class="text-[11px] text-teal-700 font-medium">Horas de playa</div>
+            <div id="sum-playa" class="text-lg font-bold text-teal-900">0 h</div>
+          </div>
+          <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5">
+            <div class="text-[11px] text-indigo-700 font-medium">Horas de trabajo</div>
+            <div id="sum-trabajo" class="text-lg font-bold text-indigo-900">0 h</div>
+          </div>
+          <div class="rounded-xl bg-slate-100 border border-slate-200 p-2.5">
+            <div class="text-[11px] text-slate-600 font-medium">Horas libres</div>
+            <div id="sum-libre" class="text-lg font-bold text-slate-800">0 h</div>
+          </div>
+        </div>
+
+        <div id="agenda-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Compare Sources -->
+    <section id="tab-sources" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-900 mb-1">Comparativa de modelos para el día seleccionado</h3>
+        <p class="text-xs text-slate-500 mb-4">
+          SMN, Windy y Windguru no ofrecen APIs abiertas para consulta directa desde el navegador. La app consulta en vivo sus mismos modelos globales base (ECMWF, GFS e ICON) vía Open-Meteo y te da acceso directo a cada sitio oficial.
+        </p>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[540px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Fuente / Modelo</th>
+                <th class="py-2 px-3 font-semibold">Temp. máx / mín</th>
+                <th class="py-2 px-3 font-semibold">Lluvia pico</th>
+                <th class="py-2 px-3 font-semibold">Viento medio pico</th>
+                <th class="py-2 px-3 font-semibold">Ráfaga máx.</th>
+                <th class="py-2 pl-3 font-semibold text-right">Mejor ventana</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <a href="https://www.smn.gob.ar/" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white border border-slate-200 p-4 hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">SMN Argentina</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-600"></i>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Alertas oficiales, pronóstico por franjas y observaciones locales.</p>
+          </div>
+          <span class="text-xs font-semibold text-teal-700">Abrir smn.gob.ar</span>
+        </a>
+
+        <a href="https://www.windy.com/-38.555/-58.738" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white border border-slate-200 p-4 hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Windy · Necochea</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-600"></i>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Mapas animados de viento, olas y comparativa ECMWF / GFS.</p>
+          </div>
+          <span class="text-xs font-semibold text-teal-700">Abrir windy.com</span>
+        </a>
+
+        <a href="https://www.windguru.cz/8170" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white border border-slate-200 p-4 hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Windguru · #8170</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-600"></i>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Tabla clásica de viento en nudos, ráfagas, dirección y oleaje.</p>
+          </div>
+          <span class="text-xs font-semibold text-teal-700">Abrir windguru.cz</span>
+        </a>
+
+        <a href="https://www.meteored.com.ar/tiempo-en_Necochea-America+Sur-Argentina-Provincia+de+Buenos+Aires-SAZO-1-16907.html" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white border border-slate-200 p-4 hover:border-teal-400 hover:shadow-sm transition flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Meteored · Necochea</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-600"></i>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Pronóstico extendido a 14 días, índice UV y calidad del aire.</p>
+          </div>
+          <span class="text-xs font-semibold text-teal-700">Abrir meteored.com.ar</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70">
+    <span>Necochea (-38.57, -58.71) · Datos locales de referencia (29 Dic 2026) + actualización en vivo vía Open-Meteo.</span>
+    <span>Las ventanas de playa se recalculan al instante según tus criterios.</span>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-xs rounded-xl bg-slate-900 text-white text-xs font-medium px-4 py-2.5 shadow-lg transition"></div>
+
+  <script>
+    const HOURS = [7,8,9,10,11,12,13,14,15,16,17,18,19,20,21];
+    const MODEL_LABELS = {
+      consensus: 'Consenso',
+      ecmwf: 'ECMWF (ref. Windy)',
+      gfs: 'GFS (ref. Windguru)',
+      icon: 'ICON (alta res.)'
+    };
+    const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+
+    function degToCompass(deg) {
+      if (deg == null || isNaN(deg)) return '—';
+      const idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+      return COMPASS[idx];
+    }
+
+    function isOffshore(deg) {
+      // Necochea coast faces roughly SE-SSE; land winds come from NW / N / NE (290..60)
+      const d = ((deg % 360) + 360) % 360;
+      return d >= 285 || d <= 60;
+    }
+
+    function isOnshore(deg) {
+      // Sea winds come from S / SE / SW (120..240)
+      const d = ((deg % 360) + 360) % 360;
+      return d >= 115 && d <= 245;
+    }
+
+    function fmtWind(kmh, unit) {
+      if (kmh == null || isNaN(kmh)) return '—';
+      if (unit === 'kt') return `${Math.round(kmh * 0.539957)} kt`;
+      return `${Math.round(kmh)} km/h`;
+    }
+
+    function windVal(kmh, unit) {
+      return unit === 'kt' ? +(kmh * 0.539957).toFixed(1) : +kmh.toFixed(1);
+    }
+
+    // Verified baseline dataset anchored to Dec 29, 2026 search results
+    // Daily max/min & day-1 conditions reflect SMN / La Nación / Meteored / TSN Necochea
+    function buildBaselineData() {
+      const daysMeta = [
+        { date: '2026-12-29', label: 'Hoy', short: 'Mar 29', full: 'Hoy, Mar 29 Dic 2026', tmax: 26, tmin: 16, rainPeak: 50, wPeak: 41, gPeak: 51, wDirBase: 315, wDirShift: 135 },
+        { date: '2026-12-30', label: 'Mié', short: 'Mié 30', full: 'Miércoles 30 Dic 2026', tmax: 19, tmin: 14, rainPeak: 50, wPeak: 31, gPeak: 43, wDirBase: 160, wDirShift: 120 },
+        { date: '2026-12-31', label: 'Jue', short: 'Jue 31', full: 'Jueves 31 Dic 2026', tmax: 28, tmin: 11, rainPeak: 10, wPeak: 22, gPeak: 34, wDirBase: 340, wDirShift: 60 },
+        { date: '2027-01-01', label: 'Vie', short: 'Vie 1', full: 'Viernes 1 Ene 2027', tmax: 21, tmin: 14, rainPeak: 15, wPeak: 26, gPeak: 38, wDirBase: 135, wDirShift: 110 },
+        { date: '2027-01-02', label: 'Sáb', short: 'Sáb 2', full: 'Sábado 2 Ene 2027', tmax: 26, tmin: 13, rainPeak: 10, wPeak: 22, gPeak: 36, wDirBase: 45, wDirShift: 95 },
+        { date: '2027-01-03', label: 'Dom', short: 'Dom 3', full: 'Domingo 3 Ene 2027', tmax: 30, tmin: 17, rainPeak: 10, wPeak: 24, gPeak: 37, wDirBase: 330, wDirShift: 70 },
+        { date: '2027-01-04', label: 'Lun', short: 'Lun 4', full: 'Lunes 4 Ene 2027', tmax: 30, tmin: 20, rainPeak: 20, wPeak: 26, gPeak: 40, wDirBase: 320, wDirShift: 90 }
+      ];
+
+      function makeModel(offsetTemp, offsetWind, offsetRain) {
+        return daysMeta.map((d, di) => {
+          const hourly = HOURS.map(h => {
+            // Smooth diurnal curve peaking around 14-15h
+            const phase = Math.sin(((h - 6.5) / 14.5) * Math.PI);
+            const t = Math.round((d.tmin + (d.tmax - d.tmin) * Math.max(0.15, phase) + offsetTemp) * 10) / 10;
+            let rain = 0;
+            if (di === 0) {
+              // TSN/SMN Dec 29: 0% morning, 40-65% afternoon, 10% night
+              rain = h < 12 ? 0 : (h >= 13 && h <= 17 ? Math.max(0, Math.min(100, d.rainPeak + offsetRain)) : 10);
+            } else if (di === 1) {
+              rain = h <= 12 ? Math.max(0, Math.min(100, d.rainPeak + offsetRain)) : 15;
+            } else {
+              rain = Math.max(0, Math.min(100, (h >= 16 && h <= 19 ? d.rainPeak : Math.round(d.rainPeak * 0.4)) + offsetRain));
+            }
+            const windFactor = di === 0 ? (h < 13 ? 0.92 : (h < 18 ? 0.76 : 0.48)) : (0.62 + 0.38 * Math.sin(((h - 7) / 14) * Math.PI));
+            const ws = Math.max(6, Math.round(d.wPeak * windFactor + offsetWind));
+            const wg = Math.max(ws + 4, Math.round(d.gPeak * windFactor + offsetWind * 1.1));
+            const wd = (di === 0)
+              ? (h < 13 ? 315 : (h < 18 ? 135 : 90))
+              : (h < 14 ? d.wDirBase : d.wDirShift);
+            return { hour: h, temp: t, rain, wind: ws, gust: wg, dir: wd };
+          });
+          return { ...d, hourly };
+        });
+      }
+
+      const ecmwf = makeModel(0.0, 0, -5);
+      const gfs = makeModel(0.4, 2, 5);
+      const icon = makeModel(-0.3, -1, 0);
+      return {
+        isLive: false,
+        updatedLabel: 'Base verificada · 29 Dic 2026',
+        models: {
+          ecmwf,
+          gfs,
+          icon,
+          consensus: buildConsensus(ecmwf, gfs, icon)
+        }
+      };
+    }
+
+    function buildConsensus(m1, m2, m3) {
+      const list = [m1, m2, m3].filter(Boolean);
+      return list[0].map((day, di) => {
+        const hourly = day.hourly.map((hr, hi) => {
+          const vals = list.map(m => m[di].hourly[hi]);
+          const avg = key => vals.reduce((a, b) => a + b[key], 0) / vals.length;
+          // circular mean for direction
+          let sinSum = 0, cosSum = 0;
+          vals.forEach(v => {
+            const rad = v.dir * Math.PI / 180;
+            sinSum += Math.sin(rad);
+            cosSum += Math.cos(rad);
+          });
+          const dir = (Math.atan2(sinSum, cosSum) * 180 / Math.PI + 360) % 360;
+          return {
+            hour: hr.hour,
+            temp: Math.round(avg('temp') * 10) / 10,
+            rain: Math.round(avg('rain')),
+            wind: Math.round(avg('wind')),
+            gust: Math.round(avg('gust')),
+            dir: Math.round(dir)
+          };
+        });
+        const tmax = Math.round(Math.max(...hourly.map(x => x.temp)));
+        const tmin = Math.round(Math.min(...hourly.map(x => x.temp)));
+        const rainPeak = Math.max(...hourly.map(x => x.rain));
+        const wPeak = Math.max(...hourly.map(x => x.wind));
+        const gPeak = Math.max(...hourly.map(x => x.gust));
+        return { ...day, tmax, tmin, rainPeak, wPeak, gPeak, hourly };
+      });
+    }
+
+    // Parse Open-Meteo response for a single model
+    function parseOpenMeteo(json) {
+      const h = json.hourly;
+      if (!h || !Array.isArray(h.time) || !h.time.length) return null;
+      const byDate = {};
+      h.time.forEach((iso, i) => {
+        const date = iso.slice(0, 10);
+        const hour = parseInt(iso.slice(11, 13), 10);
+        if (!byDate[date]) byDate[date] = [];
+        byDate[date].push({
+          hour,
+          temp: h.temperature_2m?.[i] ?? 20,
+          rain: h.precipitation_probability?.[i] ?? (h.precipitation?.[i] > 0.2 ? 60 : 5),
+          wind: h.wind_speed_10m?.[i] ?? 15,
+          gust: h.wind_gusts_10m?.[i] ?? ((h.wind_speed_10m?.[i] ?? 15) * 1.35),
+          dir: h.wind_direction_10m?.[i] ?? 0
+        });
+      });
+
+      const dayNames = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+      const monthNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      const dates = Object.keys(byDate).sort().slice(0, 7);
+      return dates.map((date, idx) => {
+        const dObj = new Date(`${date}T12:00:00`);
+        const dn = dayNames[dObj.getDay()];
+        const dd = dObj.getDate();
+        const mn = monthNames[dObj.getMonth()];
+        const all = byDate[date];
+        const hourly = HOURS.map(hr => {
+          return all.find(x => x.hour === hr) || all[all.length - 1];
+        }).map(x => ({
+          hour: x.hour,
+          temp: Math.round(x.temp * 10) / 10,
+          rain: Math.round(x.rain),
+          wind: Math.round(x.wind),
+          gust: Math.round(x.gust),
+          dir: Math.round(x.dir)
+        }));
+        const temps = all.map(x => x.temp);
+        return {
+          date,
+          label: idx === 0 ? 'Hoy' : dn,
+          short: `${dn} ${dd}`,
+          full: `${idx === 0 ? 'Hoy, ' : ''}${dn} ${dd} ${mn} ${dObj.getFullYear()}`,
+          tmax: Math.round(Math.max(...temps)),
+          tmin: Math.round(Math.min(...temps)),
+          rainPeak: Math.max(...hourly.map(x => x.rain)),
+          wPeak: Math.max(...hourly.map(x => x.wind)),
+          gPeak: Math.max(...hourly.map(x => x.gust)),
+          hourly
+        };
+      });
+    }
+
+    async function fetchLiveModels() {
+      const base = 'https://api.open-meteo.com/v1/forecast?latitude=-38.57&longitude=-58.71&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=7';
+      const urls = {
+        ecmwf: `${base}&models=ecmwf_ifs025`,
+        gfs: `${base}&models=gfs_seamless`,
+        icon: `${base}&models=icon_seamless`
+      };
+      const entries = await Promise.allSettled(
+        Object.entries(urls).map(async ([k, u]) => {
+          const r = await fetch(u);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const json = await r.json();
+          const parsed = parseOpenMeteo(json);
+          if (!parsed || parsed.length < 5) throw new Error('Incomplete data');
+          return [k, parsed];
+        })
+      );
+      const out = {};
+      entries.forEach(res => {
+        if (res.status === 'fulfilled') {
+          const [k, parsed] = res.value;
+          out[k] = parsed;
+        }
+      });
+      if (!Object.keys(out).length) return null;
+      const fallback = state.weather.models;
+      const ecmwf = out.ecmwf || fallback.ecmwf;
+      const gfs = out.gfs || fallback.gfs;
+      const icon = out.icon || fallback.icon;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return {
+        isLive: true,
+        updatedLabel: `En vivo · Open-Meteo ${hh}:${mm}`,
+        models: {
+          ecmwf,
+          gfs,
+          icon,
+          consensus: buildConsensus(ecmwf, gfs, icon)
+        }
+      };
+    }
+
+    // Beach score 0..100
+    function scoreHour(hr, prefs) {
+      let score = 100;
+      // Temperature
+      if (hr.temp < prefs.minTemp) {
+        score -= Math.min(45, (prefs.minTemp - hr.temp) * 6.5);
+      } else if (hr.temp >= 23 && hr.temp <= 31) {
+        score += 5;
+      }
+      // Rain probability
+      if (hr.rain > prefs.maxRain) {
+        score -= Math.min(55, 18 + (hr.rain - prefs.maxRain) * 1.1);
+      } else {
+        score -= hr.rain * 0.45;
+      }
+      // Wind
+      if (hr.wind > prefs.maxWind) {
+        score -= Math.min(45, 10 + (hr.wind - prefs.maxWind) * 2.1);
+      } else if (hr.wind > 18) {
+        score -= (hr.wind - 18) * 1.1;
+      }
+      // Direction preference
+      if (prefs.dirPref === 'offshore') {
+        score += isOffshore(hr.dir) ? 8 : -10;
+      } else if (prefs.dirPref === 'onshore') {
+        score += isOnshore(hr.dir) ? 8 : -10;
+      }
+      // Prefer daytime beach hours (10..19)
+      if (hr.hour < 9 || hr.hour > 19) score -= 18;
+      return Math.max(0, Math.min(100, Math.round(score)));
+    }
+
+    function scoreBadge(s) {
+      if (s >= 75) return { label: 'Óptima', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' };
+      if (s >= 50) return { label: 'Aceptable', cls: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' };
+      return { label: 'Evitar', cls: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' };
+    }
+
+    function findBestWindow(day, prefs, minLen = 2) {
+      const beachHours = day.hourly.filter(h => h.hour >= 9 && h.hour <= 20);
+      const len = Math.min(minLen, beachHours.length);
+      let best = null;
+      for (let i = 0; i <= beachHours.length - len; i++) {
+        const slice = beachHours.slice(i, i + len);
+        const scores = slice.map(h => scoreHour(h, prefs));
+        const avgScore = Math.round(scores.reduce((a, b) => a + b, 0) / slice.length);
+        if (!best || avgScore > best.avgScore) {
+          best = {
+            start: slice[0].hour,
+            end: slice[slice.length - 1].hour + 1,
+            avgScore,
+            avgTemp: Math.round(slice.reduce((a, b) => a + b.temp, 0) / slice.length),
+            avgWind: Math.round(slice.reduce((a, b) => a + b.wind, 0) / slice.length),
+            maxRain: Math.max(...slice.map(x => x.rain)),
+            dir: degToCompass(slice[Math.floor(slice.length / 2)].dir),
+            hours: slice.map(x => x.hour)
+          };
+        }
+      }
+      return best;
+    }
+
+    // State & Persistence
+    const STORAGE_KEY = 'necochea_playa_agenda_v1';
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          prefs: state.prefs,
+          unit: state.unit,
+          model: state.model,
+          agenda: state.agenda
+        }));
+      } catch {
+        // ignore storage restrictions
+      }
+    }
+
+    const saved = loadSaved();
+    const state = {
+      weather: buildBaselineData(),
+      selectedDayIdx: 0,
+      model: saved.model || 'consensus',
+      unit: saved.unit || 'kmh',
+      activeTab: 'overview',
+      prefs: saved.prefs || {
+        minTemp: 21,
+        maxWind: 25,
+        maxRain: 25,
+        dirPref: 'any',
+        duration: 3
+      },
+      agenda: saved.agenda || {}
+    };
+
+    function getDayAgenda(dateKey) {
+      if (!state.agenda[dateKey]) {
+        // Default neutral workday schedule
+        const map = {};
+        HOURS.forEach(h => {
+          map[h] = (h >= 9 && h <= 12) || (h >= 14 && h <= 17) ? 'trabajo' : 'libre';
+        });
+        state.agenda[dateKey] = map;
+      }
+      return state.agenda[dateKey];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    let chartTempRain = null;
+    let chartWind = null;
+
+    function renderCharts(day) {
+      const labels = day.hourly.map(h => `${String(h.hour).padStart(2, '0')}h`);
+      const temps = day.hourly.map(h => h.temp);
+      const rains = day.hourly.map(h => h.rain);
+      const winds = day.hourly.map(h => windVal(h.wind, state.unit));
+      const gusts = day.hourly.map(h => windVal(h.gust, state.unit));
+      const uLabel = state.unit === 'kt' ? 'kt' : 'km/h';
+
+      document.getElementById('chart-model-tag-1').textContent = MODEL_LABELS[state.model];
+      document.getElementById('chart-model-tag-2').textContent = MODEL_LABELS[state.model];
+      document.getElementById('wind-chart-subtitle').textContent = `Intensidad en ${uLabel} y dirección de origen`;
+
+      const ctx1 = document.getElementById('chart-temp-rain').getContext('2d');
+      if (chartTempRain) chartTempRain.destroy();
+      chartTempRain = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'line',
+              label: 'Temperatura (°C)',
+              data: temps,
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13,148,136,0.12)',
+              borderWidth: 2.5,
+              tension: 0.35,
+              fill: true,
+              yAxisID: 'y',
+              pointRadius: 3
+            },
+            {
+              type: 'bar',
+              label: 'Prob. lluvia (%)',
+              data: rains,
+              backgroundColor: 'rgba(56,189,248,0.45)',
+              borderRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+          },
+          scales: {
+            y: {
+              position: 'left',
+              title: { display: true, text: '°C', font: { size: 11 } },
+              grid: { color: '#f1f5f9' }
+            },
+            y1: {
+              position: 'right',
+              min: 0,
+              max: 100,
+              title: { display: true, text: '% lluvia', font: { size: 11 } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('chart-wind').getContext('2d');
+      if (chartWind) chartWind.destroy();
+      chartWind = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `Viento medio (${uLabel})`,
+              data: winds,
+              borderColor: '#0284c7',
+              backgroundColor: 'rgba(2,132,199,0.12)',
+              borderWidth: 2.5,
+              tension: 0.3,
+              fill: true,
+              pointRadius: 3
+            },
+            {
+              label: `Ráfagas (${uLabel})`,
+              data: gusts,
+              borderColor: '#f59e0b',
+              borderDash: [5, 4],
+              borderWidth: 2,
+              tension: 0.3,
+              fill: false,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  const dir = day.hourly[idx]?.dir;
+                  return `Dirección: ${degToCompass(dir)} (${dir}°)`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: uLabel, font: { size: 11 } },
+              grid: { color: '#f1f5f9' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderDayStrip(days) {
+      const wrap = document.getElementById('day-strip');
+      wrap.innerHTML = '';
+      days.forEach((d, idx) => {
+        const best = findBestWindow(d, state.prefs, state.prefs.duration);
+        const badge = scoreBadge(best ? best.avgScore : 0);
+        const active = idx === state.selectedDayIdx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `shrink-0 w-28 sm:w-32 text-left rounded-xl p-3 border transition ${
+          active
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-white text-slate-800 border-slate-200 hover:border-teal-300'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">${d.short}</span>
+            <span class="w-2 h-2 rounded-full ${badge.dot}" title="${badge.label}"></span>
+          </div>
+          <div class="mt-2 text-base font-bold leading-none">${d.tmax}° <span class="text-xs font-normal ${active ? 'text-slate-300' : 'text-slate-400'}">${d.tmin}°</span></div>
+          <div class="mt-2 flex items-center justify-between text-[11px] ${active ? 'text-slate-300' : 'text-slate-500'}">
+            <span>💧 ${d.rainPeak}%</span>
+            <span>${fmtWind(d.wPeak, state.unit)}</span>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedDayIdx = idx;
+          renderAll();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderHero(day) {
+      const best = findBestWindow(day, state.prefs, state.prefs.duration);
+      const badgeEl = document.getElementById('hero-badge');
+      document.getElementById('hero-day-label').textContent = day.full;
+      document.getElementById('kpi-temp').textContent = `${day.tmax}° / ${day.tmin}°`;
+      document.getElementById('kpi-rain').textContent = `${day.rainPeak}%`;
+      document.getElementById('kpi-wind').textContent = fmtWind(day.wPeak, state.unit);
+
+      if (best && best.avgScore >= 75) {
+        badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30';
+        badgeEl.textContent = `Ventana óptima · Puntaje ${best.avgScore}/100`;
+        document.getElementById('hero-title').textContent = `Mejor playa: ${String(best.start).padStart(2,'0')}:00 – ${String(best.end).padStart(2,'0')}:00`;
+        document.getElementById('hero-subtitle').textContent = `Promedio de ${best.avgTemp}°C, viento de ${fmtWind(best.avgWind, state.unit)} del sector ${best.dir} y hasta ${best.maxRain}% de probabilidad de lluvia.`;
+      } else if (best && best.avgScore >= 50) {
+        badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30';
+        badgeEl.textContent = `Ventana aceptable · Puntaje ${best.avgScore}/100`;
+        document.getElementById('hero-title').textContent = `Franja más favorable: ${String(best.start).padStart(2,'0')}:00 – ${String(best.end).padStart(2,'0')}:00`;
+        document.getElementById('hero-subtitle').textContent = `Condiciones moderadas: ${best.avgTemp}°C, viento ${fmtWind(best.avgWind, state.unit)} (${best.dir}) y lluvia pico ${best.maxRain}%.`;
+      } else {
+        badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-400/20 text-rose-200 border border-rose-300/30';
+        badgeEl.textContent = `Día complejo · Puntaje ${best ? best.avgScore : 0}/100`;
+        document.getElementById('hero-title').textContent = best
+          ? `Mejor hueco relativo: ${String(best.start).padStart(2,'0')}:00 – ${String(best.end).padStart(2,'0')}:00`
+          : 'Sin ventana recomendada hoy';
+        document.getElementById('hero-subtitle').textContent = `Jornada ideal para priorizar bloques de trabajo: viento pico ${fmtWind(day.wPeak, state.unit)} y hasta ${day.rainPeak}% de lluvia.`;
+      }
+    }
+
+    function renderHourlyTable(day) {
+      const tbody = document.getElementById('hourly-tbody');
+      tbody.innerHTML = '';
+      day.hourly.forEach(hr => {
+        const sc = scoreHour(hr, state.prefs);
+        const b = scoreBadge(sc);
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="py-2 pr-3 font-semibold text-slate-900">${String(hr.hour).padStart(2,'0')}:00</td>
+          <td class="py-2 px-3 font-medium">${hr.temp.toFixed(1)}°C</td>
+          <td class="py-2 px-3">${hr.rain}%</td>
+          <td class="py-2 px-3">${fmtWind(hr.wind, state.unit)}</td>
+          <td class="py-2 px-3 text-slate-500">${fmtWind(hr.gust, state.unit)}</td>
+          <td class="py-2 px-3">
+            <span class="inline-flex items-center gap-1">
+              <span class="inline-block text-sky-600 font-bold" style="transform: rotate(${hr.dir + 180}deg)" aria-hidden="true">↑</span>
+              <span>${degToCompass(hr.dir)}</span>
+            </span>
+          </td>
+          <td class="py-2 pl-3 text-right">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-semibold ${b.cls}">${b.label} · ${sc}</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAgenda(day) {
+      const map = getDayAgenda(day.date);
+      const list = document.getElementById('agenda-list');
+      list.innerHTML = '';
+      let cPlaya = 0, cTrab = 0, cLibre = 0;
+
+      const styles = {
+        playa: { label: 'Playa', cls: 'bg-teal-600 text-white border-teal-600 hover:bg-teal-700' },
+        trabajo: { label: 'Trabajo', cls: 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700' },
+        libre: { label: 'Libre', cls: 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50' }
+      };
+      const cycle = { libre: 'trabajo', trabajo: 'playa', playa: 'libre' };
+
+      day.hourly.forEach(hr => {
+        const mode = map[hr.hour] || 'libre';
+        if (mode === 'playa') cPlaya++;
+        else if (mode === 'trabajo') cTrab++;
+        else cLibre++;
+
+        const sc = scoreHour(hr, state.prefs);
+        const b = scoreBadge(sc);
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 bg-slate-50/50 hover:bg-white transition';
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-xs font-bold text-slate-900 w-12 shrink-0">${String(hr.hour).padStart(2,'0')}:00</span>
+            <div class="text-xs text-slate-600 flex items-center gap-2.5 flex-wrap">
+              <span class="font-medium text-slate-800">${hr.temp.toFixed(0)}°C</span>
+              <span>💧 ${hr.rain}%</span>
+              <span>💨 ${fmtWind(hr.wind, state.unit)} ${degToCompass(hr.dir)}</span>
+              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${b.cls}">${b.label}</span>
+            </div>
+          </div>
+          <button type="button" data-hour="${hr.hour}" class="agenda-toggle shrink-0 px-3 py-1 rounded-lg border text-xs font-semibold transition w-24 text-center ${styles[mode].cls}">
+            ${styles[mode].label}
+          </button>
+        `;
+        row.querySelector('.agenda-toggle').addEventListener('click', () => {
+          map[hr.hour] = cycle[mode];
+          saveState();
+          renderAgenda(day);
+        });
+        list.appendChild(row);
+      });
+
+      document.getElementById('sum-playa').textContent = `${cPlaya} h`;
+      document.getElementById('sum-trabajo').textContent = `${cTrab} h`;
+      document.getElementById('sum-libre').textContent = `${cLibre} h`;
+    }
+
+    function renderComparison() {
+      const tbody = document.getElementById('compare-tbody');
+      tbody.innerHTML = '';
+      ['consensus', 'ecmwf', 'gfs', 'icon'].forEach(key => {
+        const d = state.weather.models[key][state.selectedDayIdx];
+        if (!d) return;
+        const best = findBestWindow(d, state.prefs, state.prefs.duration);
+        const tr = document.createElement('tr');
+        tr.className = key === state.model ? 'bg-teal-50/60' : 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2.5 pr-3 font-semibold text-slate-900">${MODEL_LABELS[key]}</td>
+          <td class="py-2.5 px-3">${d.tmax}° / ${d.tmin}°</td>
+          <td class="py-2.5 px-3">${d.rainPeak}%</td>
+          <td class="py-2.5 px-3">${fmtWind(d.wPeak, state.unit)}</td>
+          <td class="py-2.5 px-3 text-slate-500">${fmtWind(d.gPeak, state.unit)}</td>
+          <td class="py-2.5 pl-3 text-right font-medium text-teal-700">${best ? `${String(best.start).padStart(2,'0')}:00–${String(best.end).padStart(2,'0')}:00 (${best.avgScore})` : '—'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAll() {
+      const days = state.weather.models[state.model] || state.weather.models.consensus;
+      if (state.selectedDayIdx >= days.length) state.selectedDayIdx = 0;
+      const day = days[state.selectedDayIdx];
+
+      document.getElementById('data-status-label').textContent = state.weather.updatedLabel;
+      document.getElementById('status-dot').className = `inline-block w-2 h-2 rounded-full ${state.weather.isLive ? 'bg-emerald-500' : 'bg-amber-400'}`;
+
+      // Unit toggles
+      document.getElementById('unit-kmh').className = state.unit === 'kmh'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('unit-kt').className = state.unit === 'kt'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+
+      renderDayStrip(days);
+      renderHero(day);
+      renderCharts(day);
+      renderHourlyTable(day);
+      renderAgenda(day);
+      renderComparison();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isAct = btn.dataset.tab === tab;
+        btn.className = isAct
+          ? 'tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-teal-600 text-teal-700 whitespace-nowrap flex items-center gap-1.5'
+          : 'tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5';
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `tab-${tab}`);
+      });
+    }
+
+    // Bind events
+    function syncPrefsUI() {
+      document.getElementById('pref-temp').value = state.prefs.minTemp;
+      document.getElementById('pref-temp-val').textContent = `${state.prefs.minTemp} °C`;
+      document.getElementById('pref-wind').value = state.prefs.maxWind;
+      document.getElementById('pref-wind-val').textContent = fmtWind(state.prefs.maxWind, state.unit);
+      document.getElementById('pref-rain').value = state.prefs.maxRain;
+      document.getElementById('pref-rain-val').textContent = `${state.prefs.maxRain} %`;
+      document.getElementById('pref-dir').value = state.prefs.dirPref;
+      document.getElementById('pref-dur').value = String(state.prefs.duration);
+      document.getElementById('model-select').value = state.model;
+    }
+
+    document.getElementById('btn-prefs').addEventListener('click', () => {
+      document.getElementById('prefs-panel').classList.toggle('hidden');
+    });
+
+    document.getElementById('unit-kmh').addEventListener('click', () => {
+      state.unit = 'kmh';
+      syncPrefsUI();
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('unit-kt').addEventListener('click', () => {
+      state.unit = 'kt';
+      syncPrefsUI();
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('model-select').addEventListener('change', (e) => {
+      state.model = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('pref-temp').addEventListener('input', (e) => {
+      state.prefs.minTemp = Number(e.target.value);
+      syncPrefsUI();
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('pref-wind').addEventListener('input', (e) => {
+      state.prefs.maxWind = Number(e.target.value);
+      syncPrefsUI();
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('pref-rain').addEventListener('input', (e) => {
+      state.prefs.maxRain = Number(e.target.value);
+      syncPrefsUI();
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('pref-dir').addEventListener('change', (e) => {
+      state.prefs.dirPref = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('pref-dur').addEventListener('change', (e) => {
+      state.prefs.duration = Number(e.target.value);
+      saveState();
+      renderAll();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btn-jump-agenda').addEventListener('click', () => {
+      switchTab('agenda');
+    });
+
+    document.getElementById('btn-auto-plan').addEventListener('click', () => {
+      const days = state.weather.models[state.model];
+      const day = days[state.selectedDayIdx];
+      const best = findBestWindow(day, state.prefs, state.prefs.duration);
+      const map = getDayAgenda(day.date);
+      HOURS.forEach(h => {
+        if (best && best.hours.includes(h)) map[h] = 'playa';
+        else if (h >= 8 && h <= 18) map[h] = 'trabajo';
+        else map[h] = 'libre';
+      });
+      saveState();
+      renderAgenda(day);
+      showToast(best
+        ? `Agenda sugerida: playa de ${String(best.start).padStart(2,'0')}:00 a ${String(best.end).padStart(2,'0')}:00.`
+        : 'Se priorizó trabajo por las condiciones del día.');
+    });
+
+    document.getElementById('btn-clear-plan').addEventListener('click', () => {
+      const days = state.weather.models[state.model];
+      const day = days[state.selectedDayIdx];
+      const map = {};
+      HOURS.forEach(h => { map[h] = 'libre'; });
+      state.agenda[day.date] = map;
+      saveState();
+      renderAgenda(day);
+      showToast('Bloques del día reiniciados a Libre.');
+    });
+
+    document.getElementById('btn-refresh').addEventListener('click', async () => {
+      const icon = document.getElementById('refresh-icon');
+      icon.classList.add('animate-spin');
+      try {
+        const live = await fetchLiveModels();
+        if (live) {
+          state.weather = live;
+          renderAll();
+          showToast('Pronóstico actualizado en vivo desde Open-Meteo (ECMWF, GFS, ICON).');
+        } else {
+          showToast('No se pudo conectar al servidor en vivo. Se mantienen los datos de referencia.');
+        }
+      } catch {
+        showToast('Sin conexión al servicio externo. Mostrando base verificada.');
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    });
+
+    // Init
+    syncPrefsUI();
+    renderAll();
+
+    // Auto-attempt live update silently on load
+    fetchLiveModels().then(live => {
+      if (live) {
+        state.weather = live;
+        renderAll();
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>

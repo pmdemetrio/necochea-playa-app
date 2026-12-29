@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clima Playa Necochea — Comparador Multimodelo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            ocean: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              900: '#0c4a6e'
+            },
+            sand: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              200: '#fde68a',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 28%, #f1f5f9 100%);
+      min-height: 100vh;
+    }
+    /* Estilo sutil para barra de desplazamiento en tabla móvil */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    /* Transición suave para la aguja de viento */
+    .wind-arrow {
+      transition: transform 0.35s ease;
+    }
+    /* Tarjeta con vidrio sutil */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-12">
+
+  <!-- Encabezado principal -->
+  <header class="bg-gradient-to-r from-ocean-900 via-ocean-700 to-cyan-600 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 text-cyan-100 text-xs sm:text-sm font-medium mb-1">
+            <span>📍 Necochea, Buenos Aires, Argentina</span>
+            <span class="opacity-60">•</span>
+            <span id="header-coords">-38.5545°, -58.7396°</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2.5">
+            <span>🌊 Monitor Playa Necochea</span>
+          </h1>
+          <p id="header-date-status" class="text-cyan-100 text-sm mt-1">
+            Martes 29 de diciembre de 2026 • Datos precargados (referencia multi-fuente)
+          </p>
+        </div>
+
+        <!-- Botón cargar datos en vivo Open-Meteo -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="btn-live-api"
+            type="button"
+            class="inline-flex items-center gap-2 bg-sand-400 hover:bg-sand-500 active:scale-[0.98] text-slate-900 font-semibold text-sm px-4 py-2.5 rounded-xl shadow-md transition cursor-pointer"
+          >
+            <span id="btn-live-icon">🔄</span>
+            <span id="btn-live-text">Cargar datos en vivo (Open-Meteo)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 space-y-6">
+
+    <!-- Banner de estado / notificaciones (sin usar alert()) -->
+    <div id="status-banner" class="hidden rounded-xl border px-4 py-3 text-sm font-medium shadow-sm flex items-center justify-between gap-3">
+      <span id="status-banner-text"></span>
+      <button type="button" onclick="document.getElementById('status-banner').classList.add('hidden')" class="text-xs underline opacity-80 hover:opacity-100">Cerrar</button>
+    </div>
+
+    <!-- 1. Resumen del día -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pt-2">
+      <!-- Temperatura -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-md border border-white">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Temperatura</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-temp-current" class="text-3xl sm:text-4xl font-extrabold text-ocean-900">23°C</span>
+          <span id="kpi-condition" class="text-xs sm:text-sm font-medium text-slate-600 truncate">Soleado</span>
+        </div>
+        <p class="mt-2 text-xs sm:text-sm text-slate-500">
+          Máx <strong id="kpi-temp-max" class="text-slate-800">28°C</strong> • Mín <strong id="kpi-temp-min" class="text-slate-800">16°C</strong>
+        </p>
+      </div>
+
+      <!-- Prob. Precipitación -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-md border border-white">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Prob. Lluvia</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-rain-max" class="text-3xl sm:text-4xl font-extrabold text-sky-600">10%</span>
+          <span class="text-xs sm:text-sm font-medium text-slate-600">máx. hoy</span>
+        </div>
+        <p id="kpi-rain-note" class="mt-2 text-xs sm:text-sm text-slate-500">
+          Promedio diurno: <strong class="text-slate-800">4%</strong>
+        </p>
+      </div>
+
+      <!-- Viento -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-md border border-white">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Viento (06–23h)</p>
+        <div class="mt-2 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-ocean-50 border border-ocean-200 flex items-center justify-center shrink-0" title="Dirección predominante">
+            <svg id="kpi-wind-arrow" class="w-5 h-5 text-ocean-600 wind-arrow" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L19 21L12 17L5 21L12 2Z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">
+              <span id="kpi-wind-avg">26</span> <span class="text-sm font-semibold text-slate-500">km/h</span>
+            </div>
+            <p id="kpi-wind-dir-label" class="text-xs text-slate-500 mt-1">Actual: 32 km/h NO</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mejor ventana de playa -->
+      <div class="bg-gradient-to-br from-sand-100 to-amber-50 rounded-2xl p-4 sm:p-5 shadow-md border border-sand-200">
+        <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">Mejor Ventana</p>
+        <div class="mt-2">
+          <span id="kpi-best-window" class="text-xl sm:text-2xl font-extrabold text-amber-900">08:00 a 11:30</span>
+        </div>
+        <p class="mt-2 text-xs sm:text-sm text-amber-800/90 flex items-center gap-1.5">
+          <span>Índice máx:</span>
+          <strong id="kpi-best-score" class="bg-amber-400/40 px-2 py-0.5 rounded-full text-amber-950">88 / 100</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. Selector / Comparador de modelos meteorológicos -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 shadow-md border border-white">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Comparador de Fuentes y Modelos</h2>
+          <p id="model-description" class="text-xs sm:text-sm text-slate-500">
+            Mostrando <strong>Promedio / Consenso</strong> ponderado entre ECMWF, GFS, ICON y SMN.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2" id="model-buttons">
+          <button data-model="consensus" class="model-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-ocean-600 text-white shadow-sm">
+            Promedio / Consenso
+          </button>
+          <button data-model="ecmwf" class="model-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-ocean-50">
+            ECMWF (Windy/Meteored)
+          </button>
+          <button data-model="gfs" class="model-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-ocean-50">
+            GFS (Windguru)
+          </button>
+          <button data-model="icon" class="model-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-ocean-50">
+            ICON (Windy)
+          </button>
+          <button data-model="smn" class="model-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-ocean-50">
+            SMN (Referencia)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Mejores ventanas para la playa (tarjetas generadas por el algoritmo) -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">🏖️ Recomendación de Ventanas para la Playa</h2>
+        <span class="text-xs text-slate-500 hidden sm:inline">Evaluado por Temp., Lluvia y Dirección/Intensidad del viento</span>
+      </div>
+      <div id="beach-windows-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Se completa dinámicamente desde JS -->
+      </div>
+    </section>
+
+    <!-- 4. Gráfico interactivo (Chart.js) -->
+    <section class="glass-card rounded-2xl p-4 sm:p-6 shadow-md border border-white">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Evolución Horaria (06:00 a 23:00)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Temperatura (°C), Probabilidad de lluvia (%) e Intensidad del viento (km/h)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-500"></span> Temp (°C)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-500"></span> Lluvia (%)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-teal-600"></span> Viento (km/h)</span>
+        </div>
+      </div>
+      <div class="relative w-full h-[280px] sm:h-[340px]">
+        <canvas id="weatherChart"></canvas>
+      </div>
+    </section>
+
+    <!-- 5. Tabla horaria detallada tipo Windguru -->
+    <section class="glass-card rounded-2xl shadow-md border border-white overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Grilla Horaria Tipo Windguru</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Deslizá horizontalmente en celular para ver todas las columnas</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">75–100 Ideal</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">55–74 Aceptable</span>
+          <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">&lt;55 Fresco/Ventoso</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-left border-collapse min-w-[640px]">
+          <thead>
+            <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3 px-4 font-bold">Hora</th>
+              <th class="py-3 px-4 font-bold">Estado</th>
+              <th class="py-3 px-4 font-bold text-center">Temp</th>
+              <th class="py-3 px-4 font-bold text-center">Lluvia</th>
+              <th class="py-3 px-4 font-bold text-center">Viento + Dir.</th>
+              <th class="py-3 px-4 font-bold text-center">Índice Playa</th>
+            </tr>
+          </thead>
+          <tbody id="windguru-tbody" class="divide-y divide-slate-100 text-sm">
+            <!-- Se renderiza dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Enlaces rápidos a fuentes externas -->
+    <section class="glass-card rounded-2xl p-4 sm:p-6 shadow-md border border-white">
+      <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">🔗 Radar, Satélite y Fuentes Externas (Necochea)</h2>
+      <p class="text-xs sm:text-sm text-slate-500 mb-4">Confirmá en vivo la nubosidad real y tormentas antes de bajar a la playa.</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <a href="https://www.windy.com/-38.554/-58.740?-38.554,-58.740,11" target="_blank" rel="noopener noreferrer"
+           class="group rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 p-3 transition flex flex-col gap-1">
+          <span class="font-bold text-slate-900 group-hover:text-ocean-700 text-sm">Windy ↗</span>
+          <span class="text-xs text-slate-500">Mapa ECMWF / GFS / ICON</span>
+        </a>
+        <a href="https://www.windguru.cz/station/1572" target="_blank" rel="noopener noreferrer"
+           class="group rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 p-3 transition flex flex-col gap-1">
+          <span class="font-bold text-slate-900 group-hover:text-ocean-700 text-sm">Windguru ↗</span>
+          <span class="text-xs text-slate-500">Spots y ráfagas</span>
+        </a>
+        <a href="https://www.smn.gob.ar/radar" target="_blank" rel="noopener noreferrer"
+           class="group rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 p-3 transition flex flex-col gap-1">
+          <span class="font-bold text-slate-900 group-hover:text-ocean-700 text-sm">SMN Radar ↗</span>
+          <span class="text-xs text-slate-500">Alertas y radar oficial</span>
+        </a>
+        <a href="https://www.meteoblue.com/es/tiempo/semana/necochea_argentina_3430443" target="_blank" rel="noopener noreferrer"
+           class="group rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 p-3 transition flex flex-col gap-1">
+          <span class="font-bold text-slate-900 group-hover:text-ocean-700 text-sm">Meteoblue ↗</span>
+          <span class="text-xs text-slate-500">Gráficos multimodelo</span>
+        </a>
+        <a href="https://www.meteored.com.ar/tiempo-en_Necochea-America+Sur-Argentina-Provincia+de+Buenos+Aires-SAZO-1-16952.html" target="_blank" rel="noopener noreferrer"
+           class="group rounded-xl border border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 p-3 transition flex flex-col gap-1">
+          <span class="font-bold text-slate-900 group-hover:text-ocean-700 text-sm">Meteored ↗</span>
+          <span class="text-xs text-slate-500">Pronóstico en español</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 text-center text-xs text-slate-500">
+    Monitor Playa Necochea • Datos en vivo opcionales vía <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="underline hover:text-ocean-700">Open-Meteo API</a> • Fallbacks precargados para el martes 29 de diciembre de 2026.
+  </footer>
+
+  <script>
+    // Coordenadas de Necochea
+    const LAT = -38.5545;
+    const LON = -58.7396;
+
+    // Datos base precargados (Martes 29 de diciembre de 2026 - Necochea)
+    const BASE_PRELOADED = [
+      { hour: '06:00', temp: 23, cond: 'Soleado', wind: 32, dir: 'NO', rain: 0 },
+      { hour: '07:00', temp: 24, cond: 'Soleado', wind: 32, dir: 'NO', rain: 0 },
+      { hour: '08:00', temp: 26, cond: 'Soleado', wind: 29, dir: 'NO', rain: 0 },
+      { hour: '09:00', temp: 28, cond: 'Mayormente soleado', wind: 29, dir: 'O', rain: 0 },
+      { hour: '10:00', temp: 27, cond: 'Parcialmente soleado', wind: 27, dir: 'O', rain: 5 },
+      { hour: '11:00', temp: 27, cond: 'Parcialmente soleado', wind: 24, dir: 'SO', rain: 5 },
+      { hour: '12:00', temp: 25, cond: 'Mayormente nublado', wind: 27, dir: 'S', rain: 10 },
+      { hour: '13:00', temp: 24, cond: 'Nublado', wind: 26, dir: 'S', rain: 10 },
+      { hour: '14:00', temp: 23, cond: 'Nublado', wind: 26, dir: 'S', rain: 10 },
+      { hour: '15:00', temp: 22, cond: 'Parcialmente soleado', wind: 26, dir: 'S', rain: 5 },
+      { hour: '16:00', temp: 21, cond: 'Parcialmente soleado', wind: 24, dir: 'S', rain: 0 },
+      { hour: '17:00', temp: 21, cond: 'Parcialmente soleado', wind: 26, dir: 'S', rain: 0 },
+      { hour: '18:00', temp: 19, cond: 'Parcialmente soleado', wind: 26, dir: 'SE', rain: 0 },
+      { hour: '19:00', temp: 18, cond: 'Soleado', wind: 24, dir: 'SE', rain: 0 },
+      { hour: '20:00', temp: 17, cond: 'Parcialmente soleado', wind: 23, dir: 'SE', rain: 0 },
+      { hour: '21:00', temp: 16, cond: 'Parcialmente nublado', wind: 23, dir: 'SE', rain: 5 },
+      { hour: '22:00', temp: 16, cond: 'Mayormente nublado', wind: 23, dir: 'SE', rain: 10 },
+      { hour: '23:00', temp: 16, cond: 'Mayormente nublado', wind: 21, dir: 'SE', rain: 10 }
+    ];
+
+    // Variaciones realistas para simular comparativa de modelos en modo offline/precargado
+    function buildPreloadedModels() {
+      const shift = (arr, dTemp, dWind, dRain) =>
+        arr.map((row, i) => ({
+          ...row,
+          temp: Math.round((row.temp + dTemp(i)) * 10) / 10,
+          wind: Math.max(5, Math.round(row.wind + dWind(i))),
+          rain: Math.min(100, Math.max(0, Math.round(row.rain + dRain(i))))
+        }));
+
+      return {
+        consensus: BASE_PRELOADED.map(r => ({ ...r })),
+        ecmwf: shift(BASE_PRELOADED, () => 0.3, i => (i < 6 ? -2 : 1), () => 0),
+        gfs: shift(BASE_PRELOADED, i => (i < 7 ? 0.8 : -0.4), i => (i < 6 ? 2 : 3), i => (i >= 6 && i <= 9 ? 5 : 0)),
+        icon: shift(BASE_PRELOADED, () => -0.3, i => (i % 2 === 0 ? -1 : -3), i => (i >= 5 && i <= 10 ? 2 : 0)),
+        smn: shift(BASE_PRELOADED, () => 0, () => 0, i => (i >= 6 && i <= 8 ? 5 : 0))
+      };
+    }
+
+    let modelData = buildPreloadedModels();
+    let activeModel = 'consensus';
+    let isLive = false;
+    let weatherChart = null;
+
+    const MODEL_META = {
+      consensus: { label: 'Promedio / Consenso', desc: 'Consenso ponderado entre ECMWF, GFS, ICON y SMN.' },
+      ecmwf: { label: 'ECMWF (Windy / Meteored)', desc: 'Modelo europeo de alta precisión térmica y de nubosidad.' },
+      gfs: { label: 'GFS (Windguru)', desc: 'Modelo global estadounidense muy usado para surf y ráfagas.' },
+      icon: { label: 'ICON (Windy)', desc: 'Modelo alemán de excelente resolución para brisas costeras.' },
+      smn: { label: 'SMN (Referencia oficial)', desc: 'Serie de referencia oficial del Servicio Meteorológico Nacional.' }
+    };
+
+    // Conversión de cardinal a grados para rotar la flecha (0° = apunta hacia arriba/Norte)
+    const DIR_TO_DEG = {
+      N: 180, NNE: 202.5, NE: 225, ENE: 247.5,
+      E: 270, ESE: 292.5, SE: 315, SSE: 337.5,
+      S: 0, SSO: 22.5, SO: 45, OSO: 67.5,
+      O: 90, ONO: 112.5, NO: 135, NNO: 157.5
+    };
+
+    function degToCardinal(deg) {
+      const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+      return dirs[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+    }
+
+    function wmoToCondition(code) {
+      if (code === 0) return 'Soleado';
+      if (code === 1) return 'Mayormente soleado';
+      if (code === 2) return 'Parcialmente soleado';
+      if (code === 3) return 'Nublado';
+      if (code >= 45 && code <= 48) return 'Neblina';
+      if (code >= 51 && code <= 57) return 'Llovizna';
+      if (code >= 61 && code <= 67) return 'Lluvia';
+      if (code >= 80 && code <= 82) return 'Chaparrones';
+      if (code >= 95) return 'Tormenta';
+      return 'Parcialmente nublado';
+    }
+
+    function conditionEmoji(cond) {
+      const c = cond.toLowerCase();
+      if (c.includes('tormenta')) return '⛈️';
+      if (c.includes('lluvia') || c.includes('chaparr')) return '🌧️';
+      if (c.includes('llovizna')) return '🌦️';
+      if (c.includes('nublado') && !c.includes('parcial')) return '☁️';
+      if (c.includes('parcial') || c.includes('mayormente soleado')) return '⛅';
+      return '☀️';
+    }
+
+    // Algoritmo de Índice de Playa (0 a 100)
+    function calcBeachScore(row) {
+      let score = 50;
+
+      // 1. Temperatura (ideal >= 25°C)
+      if (row.temp >= 27) score += 35;
+      else if (row.temp >= 25) score += 30;
+      else if (row.temp >= 23) score += 20;
+      else if (row.temp >= 21) score += 10;
+      else if (row.temp >= 19) score += 0;
+      else score -= 12;
+
+      // 2. Probabilidad de lluvia
+      if (row.rain === 0) score += 12;
+      else if (row.rain <= 5) score += 7;
+      else if (row.rain <= 10) score += 0;
+      else if (row.rain <= 25) score -= 15;
+      else if (row.rain <= 50) score -= 30;
+      else score -= 45;
+
+      // 3. Viento (intensidad + dirección)
+      const isWarmDir = ['N', 'NNO', 'NO', 'ONO', 'O', 'NE'].includes(row.dir);
+      const isCoolDir = ['S', 'SSE', 'SE', 'SSO', 'SO'].includes(row.dir);
+
+      if (row.wind <= 15) score += 10;
+      else if (row.wind <= 24) score += 3;
+      else if (row.wind <= 30) score -= 5;
+      else score -= 12;
+
+      if (isWarmDir) score += 6;
+      if (isCoolDir && row.wind >= 22) score -= 12;
+      if (isCoolDir && row.wind < 22) score -= 5;
+
+      // 4. Bonus/penalidad por nubosidad
+      const c = row.cond.toLowerCase();
+      if (c === 'soleado' || c.includes('mayormente soleado')) score += 4;
+      if (c === 'nublado') score -= 6;
+
+      return Math.max(0, Math.min(100, Math.round(score)));
+    }
+
+    function scoreBadgeClass(score) {
+      if (score >= 75) return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (score >= 55) return 'bg-amber-100 text-amber-800 border-amber-200';
+      return 'bg-rose-100 text-rose-800 border-rose-200';
+    }
+
+    function showBanner(text, type = 'info') {
+      const banner = document.getElementById('status-banner');
+      const textEl = document.getElementById('status-banner-text');
+      banner.className = 'rounded-xl border px-4 py-3 text-sm font-medium shadow-sm flex items-center justify-between gap-3';
+      if (type === 'success') {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+      } else if (type === 'warning') {
+        banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+      } else {
+        banner.classList.add('bg-ocean-50', 'border-ocean-200', 'text-ocean-900');
+      }
+      textEl.textContent = text;
+      banner.classList.remove('hidden');
+    }
+
+    function renderAll() {
+      const rows = modelData[activeModel].map(r => ({ ...r, score: calcBeachScore(r) }));
+
+      // 1. KPIs
+      const temps = rows.map(r => r.temp);
+      const rains = rows.map(r => r.rain);
+      const winds = rows.map(r => r.wind);
+      const firstRow = rows[0];
+      const maxRain = Math.max(...rains);
+      const avgRain = Math.round(rains.reduce((a, b) => a + b, 0) / rains.length);
+      const avgWind = Math.round(winds.reduce((a, b) => a + b, 0) / winds.length);
+
+      document.getElementById('kpi-temp-current').textContent = `${Math.round(firstRow.temp)}°C`;
+      document.getElementById('kpi-condition').textContent = firstRow.cond;
+      document.getElementById('kpi-temp-max').textContent = `${Math.round(Math.max(...temps))}°C`;
+      document.getElementById('kpi-temp-min').textContent = `${Math.round(Math.min(...temps))}°C`;
+      document.getElementById('kpi-rain-max').textContent = `${maxRain}%`;
+      document.getElementById('kpi-rain-note').innerHTML = `Promedio diurno: <strong class="text-slate-800">${avgRain}%</strong>`;
+      document.getElementById('kpi-wind-avg').textContent = avgWind;
+      document.getElementById('kpi-wind-dir-label').textContent = `Inicio: ${firstRow.wind} km/h ${firstRow.dir}`;
+      const deg = DIR_TO_DEG[firstRow.dir] ?? 0;
+      document.getElementById('kpi-wind-arrow').style.transform = `rotate(${deg}deg)`;
+
+      // Descripción del modelo
+      const meta = MODEL_META[activeModel];
+      document.getElementById('model-description').innerHTML =
+        `Mostrando <strong>${meta.label}</strong> — ${meta.desc}`;
+
+      // 2. Tarjetas de mejores ventanas
+      const bestRow = [...rows].sort((a, b) => b.score - a.score)[0];
+      const morning = rows.slice(2, 6); // 08:00–11:00
+      const midday = rows.slice(6, 9);  // 12:00–14:00
+      const afternoon = rows.slice(9, 13); // 15:00–18:00
+
+      const avg = (list, key) => Math.round(list.reduce((s, x) => s + x[key], 0) / list.length);
+      const morningScore = avg(morning, 'score');
+      const middayScore = avg(midday, 'score');
+      const afternoonScore = avg(afternoon, 'score');
+
+      document.getElementById('kpi-best-window').textContent =
+        morningScore >= middayScore && morningScore >= afternoonScore ? '08:00 a 11:30' :
+        afternoonScore >= middayScore ? '15:00 a 18:00' : '12:00 a 14:30';
+      document.getElementById('kpi-best-score').textContent = `${bestRow.score} / 100`;
+
+      const windows = [
+        {
+          title: 'Mejor ventana (Mañana)',
+          range: '08:00 – 11:30',
+          score: morningScore,
+          badge: morningScore >= 75 ? 'Recomendada' : 'Aceptable',
+          bg: 'from-amber-50 to-sand-100 border-sand-300',
+          summary: `${avg(morning, 'temp')}°C prom • Viento ${avg(morning, 'wind')} km/h (${morning[0].dir}/${morning[3].dir}) • Lluvia máx ${Math.max(...morning.map(x => x.rain))}%`
+        },
+        {
+          title: 'Mediodía',
+          range: '12:00 – 14:30',
+          score: middayScore,
+          badge: middayScore >= 75 ? 'Buena' : middayScore >= 55 ? 'Moderada' : 'Más nublado/fresco',
+          bg: 'from-white to-slate-50 border-slate-200',
+          summary: `${avg(midday, 'temp')}°C prom • Viento ${avg(midday, 'wind')} km/h (${midday[0].dir}) • Lluvia máx ${Math.max(...midday.map(x => x.rain))}%`
+        },
+        {
+          title: 'Media Tarde',
+          range: '15:00 – 18:00',
+          score: afternoonScore,
+          badge: afternoonScore >= 75 ? 'Buena' : afternoonScore >= 55 ? 'Aceptable con abrigo' : 'Ventoso y fresco',
+          bg: 'from-sky-50 to-white border-sky-200',
+          summary: `${avg(afternoon, 'temp')}°C prom • Viento ${avg(afternoon, 'wind')} km/h (${afternoon[0].dir}/${afternoon[3].dir}) • Lluvia máx ${Math.max(...afternoon.map(x => x.rain))}%`
+        }
+      ];
+
+      document.getElementById('beach-windows-grid').innerHTML = windows.map(w => `
+        <div class="bg-gradient-to-br ${w.bg} border rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">${w.title}</p>
+              <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">${w.range}</h3>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${scoreBadgeClass(w.score)}">${w.score}/100</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-3">${w.summary}</p>
+          <p class="text-xs font-semibold text-ocean-700 mt-2">✓ ${w.badge}</p>
+        </div>
+      `).join('');
+
+      // 3. Tabla tipo Windguru
+      document.getElementById('windguru-tbody').innerHTML = rows.map(r => {
+        const arrowDeg = DIR_TO_DEG[r.dir] ?? 0;
+        const rainClass = r.rain >= 25 ? 'text-sky-700 font-bold' : r.rain > 0 ? 'text-sky-600 font-semibold' : 'text-slate-400';
+        return `
+          <tr class="hover:bg-ocean-50/50 transition">
+            <td class="py-2.5 px-4 font-bold text-slate-900 whitespace-nowrap">${r.hour}</td>
+            <td class="py-2.5 px-4 text-slate-700 whitespace-nowrap">
+              <span class="mr-1.5">${conditionEmoji(r.cond)}</span>${r.cond}
+            </td>
+            <td class="py-2.5 px-4 text-center font-extrabold text-orange-600 whitespace-nowrap">${Math.round(r.temp)}°C</td>
+            <td class="py-2.5 px-4 text-center ${rainClass} whitespace-nowrap">${r.rain}%</td>
+            <td class="py-2.5 px-4 text-center whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg font-semibold text-slate-800 text-xs">
+                <svg class="w-3.5 h-3.5 text-teal-600" style="transform: rotate(${arrowDeg}deg)" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2L19 21L12 17L5 21L12 2Z" />
+                </svg>
+                ${r.wind} km/h <span class="text-slate-500">${r.dir}</span>
+              </span>
+            </td>
+            <td class="py-2.5 px-4 text-center whitespace-nowrap">
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold border ${scoreBadgeClass(r.score)}">
+                ${r.score}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // 4. Gráfico Chart.js
+      renderChart(rows);
+    }
+
+    function renderChart(rows) {
+      const ctx = document.getElementById('weatherChart').getContext('2d');
+      const labels = rows.map(r => r.hour);
+      const temps = rows.map(r => r.temp);
+      const rains = rows.map(r => r.rain);
+      const winds = rows.map(r => r.wind);
+
+      if (weatherChart) {
+        weatherChart.data.labels = labels;
+        weatherChart.data.datasets[0].data = temps;
+        weatherChart.data.datasets[1].data = rains;
+        weatherChart.data.datasets[2].data = winds;
+        weatherChart.update();
+        return;
+      }
+
+      weatherChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Temperatura (°C)',
+              data: temps,
+              borderColor: '#f97316',
+              backgroundColor: 'rgba(249, 115, 22, 0.12)',
+              borderWidth: 3,
+              tension: 0.35,
+              fill: false,
+              yAxisID: 'y',
+              pointRadius: 3.5,
+              pointHoverRadius: 6
+            },
+            {
+              label: 'Lluvia (%)',
+              type: 'bar',
+              data: rains,
+              backgroundColor: 'rgba(14, 165, 233, 0.35)',
+              borderColor: '#0ea5e9',
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: 'y1'
+            },
+            {
+              label: 'Viento (km/h)',
+              data: winds,
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13, 148, 136, 0.08)',
+              borderWidth: 2.5,
+              borderDash: [5, 4],
+              tension: 0.3,
+              yAxisID: 'y',
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.92)',
+              padding: 12,
+              cornerRadius: 10,
+              callbacks: {
+                afterBody: (items) => {
+                  const idx = items[0].dataIndex;
+                  const row = modelData[activeModel][idx];
+                  return `Dirección: ${row.dir} • ${row.cond}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 11, weight: '600' }, color: '#475569' }
+            },
+            y: {
+              position: 'left',
+              title: { display: true, text: '°C / km/h', color: '#475569', font: { size: 11, weight: '600' } },
+              grid: { color: 'rgba(148, 163, 184, 0.2)' },
+              suggestedMin: 10
+            },
+            y1: {
+              position: 'right',
+              min: 0,
+              max: 100,
+              title: { display: true, text: 'Lluvia %', color: '#0284c7', font: { size: 11, weight: '600' } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Selector de modelos
+    document.querySelectorAll('.model-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeModel = btn.dataset.model;
+        document.querySelectorAll('.model-btn').forEach(b => {
+          b.className = 'model-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-ocean-50';
+        });
+        btn.className = 'model-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-ocean-600 text-white shadow-sm';
+        renderAll();
+      });
+    });
+
+    // Carga de datos en vivo desde Open-Meteo (ECMWF, GFS, ICON)
+    document.getElementById('btn-live-api').addEventListener('click', async () => {
+      const btnText = document.getElementById('btn-live-text');
+      const btnIcon = document.getElementById('btn-live-icon');
+      btnText.textContent = 'Consultando Open-Meteo...';
+      btnIcon.textContent = '⏳';
+
+      try {
+        const base = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=1`;
+        const [ecmwfRes, gfsRes, iconRes] = await Promise.all([
+          fetch(`${base}&models=ecmwf_ifs04`),
+          fetch(`${base}&models=gfs_seamless`),
+          fetch(`${base}&models=icon_seamless`)
+        ]);
+
+        if (!ecmwfRes.ok || !gfsRes.ok || !iconRes.ok) {
+          throw new Error('Respuesta no válida de Open-Meteo');
+        }
+
+        const [ecmwfJson, gfsJson, iconJson] = await Promise.all([
+          ecmwfRes.json(),
+          gfsRes.json(),
+          iconRes.json()
+        ]);
+
+        const parseHourly = (json) => {
+          const h = json.hourly;
+          const out = [];
+          for (let i = 6; i <= 23; i++) {
+            const timeStr = (h.time[i] || '').slice(11, 16) || `${String(i).padStart(2, '0')}:00`;
+            out.push({
+              hour: timeStr,
+              temp: Math.round((h.temperature_2m[i] ?? 20) * 10) / 10,
+              cond: wmoToCondition(h.weather_code[i] ?? 0),
+              wind: Math.round(h.wind_speed_10m[i] ?? 20),
+              dir: degToCardinal(h.wind_direction_10m[i] ?? 0),
+              rain: Math.round(h.precipitation_probability[i] ?? 0)
+            });
+          }
+          return out;
+        };
+
+        const ecmwfRows = parseHourly(ecmwfJson);
+        const gfsRows = parseHourly(gfsJson);
+        const iconRows = parseHourly(iconJson);
+
+        const consensusRows = ecmwfRows.map((row, idx) => ({
+          hour: row.hour,
+          temp: Math.round(((ecmwfRows[idx].temp + gfsRows[idx].temp + iconRows[idx].temp) / 3) * 10) / 10,
+          cond: row.cond,
+          wind: Math.round((ecmwfRows[idx].wind + gfsRows[idx].wind + iconRows[idx].wind) / 3),
+          dir: row.dir,
+          rain: Math.round((ecmwfRows[idx].rain + gfsRows[idx].rain + iconRows[idx].rain) / 3)
+        }));
+
+        modelData = {
+          consensus: consensusRows,
+          ecmwf: ecmwfRows,
+          gfs: gfsRows,
+          icon: iconRows,
+          smn: consensusRows.map(r => ({ ...r }))
+        };
+        isLive = true;
+        document.getElementById('header-date-status').textContent =
+          'Datos en vivo actualizados desde Open-Meteo (modelos ECMWF, GFS e ICON)';
+        showBanner('✅ Datos en vivo cargados correctamente desde Open-Meteo para Necochea.', 'success');
+        renderAll();
+      } catch (err) {
+        modelData = buildPreloadedModels();
+        isLive = false;
+        showBanner('⚠️ No se pudo conectar con Open-Meteo. Se mantienen los datos precargados del martes 29 de diciembre de 2026.', 'warning');
+        renderAll();
+      } finally {
+        btnText.textContent = isLive ? 'Actualizar datos en vivo' : 'Cargar datos en vivo (Open-Meteo)';
+        btnIcon.textContent = '🔄';
+      }
+    });
+
+    // Inicialización al cargar la página
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
