@@ -169,21 +169,21 @@
     if (score >= T.optimal) {
       return {
         label: 'Óptima',
-        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        dot: 'bg-emerald-500',
+        cls: 'badge-optimal',
+        dot: 'bg-[#1e6b52]',
       };
     }
     if (score >= T.acceptable) {
       return {
         label: 'Aceptable',
-        cls: 'bg-amber-50 text-amber-700 border-amber-200',
-        dot: 'bg-amber-500',
+        cls: 'badge-acceptable',
+        dot: 'bg-[#c68328]',
       };
     }
     return {
       label: 'Evitar',
-      cls: 'bg-rose-50 text-rose-700 border-rose-200',
-      dot: 'bg-rose-500',
+      cls: 'badge-avoid',
+      dot: 'bg-[#b33a3a]',
     };
   }
 
@@ -574,10 +574,10 @@
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `shrink-0 w-32 sm:w-36 text-left rounded-xl p-3 border transition ${
+      btn.className = `shrink-0 w-32 sm:w-36 text-left rounded-lg p-3 border transition ${
         active
-          ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-          : 'bg-white text-slate-800 border-slate-200 hover:border-teal-400'
+          ? 'bg-[#0f2a3d] text-[#faf7f0] border-[#0f2a3d]'
+          : 'bg-[#fffdf8] text-[#102436] border-[#ded5c3] hover:border-[#c2542d]'
       }`;
       btn.innerHTML = `
         <div class="flex items-center justify-between gap-1">
@@ -585,10 +585,10 @@
           <span class="w-2.5 h-2.5 rounded-full shrink-0 ${badge.dot}" title="${badge.label}"></span>
         </div>
         <div class="mt-1.5 flex items-baseline justify-between">
-          <span class="text-base font-extrabold leading-none">${d.tmax}° <span class="text-xs font-normal ${active ? 'text-slate-300' : 'text-slate-400'}">${d.tmin}°</span></span>
-          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${active ? 'bg-white/15 text-emerald-200' : 'bg-slate-100 text-slate-600'}">${winText}</span>
+          <span class="font-data text-base font-semibold leading-none">${d.tmax}° <span class="text-xs font-normal ${active ? 'text-[#b7c8d6]' : 'text-[#7c705d]'}">${d.tmin}°</span></span>
+          <span class="font-data text-[10px] font-medium px-1.5 py-0.5 rounded ${active ? 'bg-[#faf7f0]/15 text-[#f3c4ad]' : 'bg-[#f2ece0] text-[#4e6171]'}">${winText}</span>
         </div>
-        <div class="mt-2 flex items-center justify-between text-[11px] ${active ? 'text-slate-300' : 'text-slate-500'}">
+        <div class="mt-2 font-data flex items-center justify-between text-[10px] ${active ? 'text-[#cfd9e2]' : 'text-[#6d5f49]'}">
           <span>💧 ${d.rainPeak}%</span>
           <span>💨 ${fmtWind(d.wPeak, state.unit)}</span>
         </div>
@@ -604,11 +604,11 @@
     const btnToday = document.getElementById('btn-quick-today');
     const btnTomorrow = document.getElementById('btn-quick-tomorrow');
     btnToday.className = state.selectedDayIdx === 0
-      ? 'px-2 py-0.5 rounded-md bg-slate-900 text-white transition'
-      : 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+      ? 'px-2.5 py-0.5 rounded-md bg-[#102436] text-[#faf7f0] transition'
+      : 'px-2.5 py-0.5 rounded-md text-[#4e6171] hover:text-[#102436] transition';
     btnTomorrow.className = state.selectedDayIdx === 1
-      ? 'px-2 py-0.5 rounded-md bg-slate-900 text-white transition'
-      : 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+      ? 'px-2.5 py-0.5 rounded-md bg-[#102436] text-[#faf7f0] transition'
+      : 'px-2.5 py-0.5 rounded-md text-[#4e6171] hover:text-[#102436] transition';
   }
 
   function renderHero(day, daysCount) {
@@ -677,17 +677,17 @@
       const b = scoreBadge(avgScore);
 
       const card = document.createElement('div');
-      card.className = 'glass-card rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-2';
+      card.className = 'almanac-card rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2';
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${slot.title}</p>
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${slot.range}</h3>
+            <p class="font-data text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6d5f49]">${slot.title}</p>
+            <h3 class="font-editorial text-base sm:text-lg font-bold text-[#102436]">${slot.range}</h3>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${b.cls}">${avgScore}/100</span>
+          <span class="font-data px-2 py-0.5 rounded text-xs font-semibold border ${b.cls}">${avgScore}/100</span>
         </div>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          <strong class="text-slate-800">${avgTemp}°C</strong> · Viento ${fmtWind(avgWind, state.unit)} ${dir} (ráf. ${fmtWind(maxGust, state.unit)}) · Lluvia máx. ${maxRain}%
+        <p class="text-xs text-[#4e6171] leading-relaxed">
+          <strong class="font-data text-[#c2542d]">${avgTemp}°C</strong> · Viento <span class="font-data">${fmtWind(avgWind, state.unit)} ${dir}</span> (ráf. <span class="font-data">${fmtWind(maxGust, state.unit)}</span>) · Lluvia máx. <span class="font-data">${maxRain}%</span>
         </p>
       `;
       grid.appendChild(card);
@@ -718,10 +718,10 @@
             type: 'line',
             label: 'Temp. (°C)',
             data: temps,
-            borderColor: '#f97316',
-            backgroundColor: 'rgba(249,115,22,0.12)',
+            borderColor: '#c2542d',
+            backgroundColor: 'rgba(194,84,45,0.12)',
             borderWidth: 2.5,
-            tension: 0.35,
+            tension: 0.3,
             fill: false,
             yAxisID: 'y',
             pointRadius: 3,
@@ -730,15 +730,15 @@
             type: 'bar',
             label: 'Lluvia (%)',
             data: rains,
-            backgroundColor: 'rgba(14,165,233,0.45)',
-            borderRadius: 4,
+            backgroundColor: 'rgba(46,111,149,0.42)',
+            borderRadius: 3,
             yAxisID: 'y1',
           },
           {
             type: 'line',
             label: 'Nubosidad (%)',
             data: clouds,
-            borderColor: '#94a3b8',
+            borderColor: '#9c917e',
             borderDash: [4, 4],
             borderWidth: 1.8,
             tension: 0.3,
@@ -753,19 +753,25 @@
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11, family: 'IBM Plex Mono' } } },
         },
         scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 10, family: 'IBM Plex Mono' }, color: '#6d5f49' },
+          },
           y: {
             position: 'left',
-            title: { display: true, text: '°C', font: { size: 11 } },
-            grid: { color: '#f1f5f9' },
+            title: { display: true, text: '°C', font: { size: 11, family: 'IBM Plex Mono' }, color: '#6d5f49' },
+            ticks: { font: { size: 10, family: 'IBM Plex Mono' }, color: '#4e6171' },
+            grid: { color: '#ece5d7' },
           },
           y1: {
             position: 'right',
             min: 0,
             max: 100,
-            title: { display: true, text: '%', font: { size: 11 } },
+            title: { display: true, text: '%', font: { size: 11, family: 'IBM Plex Mono' }, color: '#6d5f49' },
+            ticks: { font: { size: 10, family: 'IBM Plex Mono' }, color: '#4e6171' },
             grid: { drawOnChartArea: false },
           },
         },
@@ -782,8 +788,8 @@
           {
             label: `Viento medio (${uLabel})`,
             data: winds,
-            borderColor: '#0284c7',
-            backgroundColor: 'rgba(2,132,199,0.12)',
+            borderColor: '#1b5e63',
+            backgroundColor: 'rgba(27,94,99,0.12)',
             borderWidth: 2.5,
             tension: 0.3,
             fill: true,
@@ -792,7 +798,7 @@
           {
             label: `Ráfagas (${uLabel})`,
             data: gusts,
-            borderColor: '#f59e0b',
+            borderColor: '#c68328',
             borderDash: [5, 4],
             borderWidth: 2,
             tension: 0.3,
@@ -806,7 +812,7 @@
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11, family: 'IBM Plex Mono' } } },
           tooltip: {
             callbacks: {
               afterBody: (items) => {
@@ -818,10 +824,15 @@
           },
         },
         scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 10, family: 'IBM Plex Mono' }, color: '#6d5f49' },
+          },
           y: {
             beginAtZero: true,
-            title: { display: true, text: uLabel, font: { size: 11 } },
-            grid: { color: '#f1f5f9' },
+            title: { display: true, text: uLabel, font: { size: 11, family: 'IBM Plex Mono' }, color: '#6d5f49' },
+            ticks: { font: { size: 10, family: 'IBM Plex Mono' }, color: '#4e6171' },
+            grid: { color: '#ece5d7' },
           },
         },
       },
@@ -843,35 +854,35 @@
       const isColdWind = CONFIG.beachIndex.weights.direction.onshoreColdDirs.includes(dirCard);
 
       const tr = document.createElement('tr');
-      tr.className = isNow ? 'row-now transition' : 'hover:bg-slate-50/90 transition';
+      tr.className = isNow ? 'row-now transition' : 'hover:bg-[#f8f3e9] transition';
       tr.innerHTML = `
-        <td class="py-2.5 px-3 sm:px-4 font-bold text-slate-900 whitespace-nowrap sticky-col">
+        <td class="font-data py-2.5 px-3 sm:px-4 font-semibold text-[#102436] whitespace-nowrap sticky-col">
           ${String(hr.hour).padStart(2, '0')}:00
-          ${isNow ? '<span class="ml-1 text-[10px] font-extrabold uppercase text-teal-700">Ahora</span>' : ''}
+          ${isNow ? '<span class="ml-1 text-[10px] font-bold uppercase text-[#c2542d]">Ahora</span>' : ''}
         </td>
-        <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">
+        <td class="py-2.5 px-3 text-[#2c3f50] whitespace-nowrap">
           <span class="mr-1">${wmo.emoji}</span>
           <span>${wmo.label}</span>
-          <span class="ml-1.5 text-[11px] text-slate-400">${hr.clouds ?? 0}%</span>
+          <span class="font-data ml-1.5 text-[11px] text-[#8a7d68]">${hr.clouds ?? 0}%</span>
         </td>
-        <td class="py-2.5 px-3 text-center font-extrabold text-orange-600 whitespace-nowrap">${hr.temp.toFixed(1)}°C</td>
-        <td class="py-2.5 px-3 text-center ${rainCls} whitespace-nowrap">${hr.rain}%</td>
-        <td class="py-2.5 px-3 text-center whitespace-nowrap">
-          <span class="font-bold text-slate-800">${fmtWind(hr.wind, state.unit)}</span>
-          <span class="text-slate-400 text-xs ml-1">/ ${fmtWind(hr.gust, state.unit)}</span>
+        <td class="font-data py-2.5 px-3 text-center font-semibold text-[#c2542d] whitespace-nowrap">${hr.temp.toFixed(1)}°C</td>
+        <td class="font-data py-2.5 px-3 text-center ${rainCls} whitespace-nowrap">${hr.rain}%</td>
+        <td class="font-data py-2.5 px-3 text-center whitespace-nowrap">
+          <span class="font-semibold text-[#102436]">${fmtWind(hr.wind, state.unit)}</span>
+          <span class="text-[#8a7d68] text-xs ml-1">/ ${fmtWind(hr.gust, state.unit)}</span>
         </td>
         <td class="py-2.5 px-3 text-center whitespace-nowrap">
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-semibold ${
-            isColdWind ? 'bg-sky-50 text-sky-800' : 'bg-amber-50 text-amber-800'
+          <span class="font-data inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-medium ${
+            isColdWind ? 'bg-[#edf3f7] text-[#1f4966] border-[#c8dbe8]' : 'bg-[#fbf1e4] text-[#8d4918] border-[#e7cfa8]'
           }">
-            <svg class="w-3.5 h-3.5 wind-arrow" style="transform: rotate(${(hr.dir + 180) % 360}deg)" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg class="w-3 h-3 wind-arrow" style="transform: rotate(${(hr.dir + 180) % 360}deg)" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2L19 21L12 17L5 21L12 2Z" />
             </svg>
             <span>${dirCard}</span>
           </span>
         </td>
         <td class="py-2.5 px-3 sm:px-4 text-right whitespace-nowrap">
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-bold ${b.cls}">
+          <span class="font-data inline-flex items-center px-2 py-0.5 rounded border text-xs font-semibold ${b.cls}">
             ${b.label} · ${sc}
           </span>
         </td>
@@ -889,9 +900,9 @@
     let cLibre = 0;
 
     const styles = {
-      playa: { label: 'Playa', cls: 'bg-teal-600 text-white border-teal-600 hover:bg-teal-700' },
-      trabajo: { label: 'Trabajo', cls: 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700' },
-      libre: { label: 'Libre', cls: 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50' },
+      playa: { label: 'Playa', cls: 'bg-[#1b5e63] text-[#faf7f0] border-[#1b5e63] hover:bg-[#144a4e]' },
+      trabajo: { label: 'Trabajo', cls: 'bg-[#102436] text-[#faf7f0] border-[#102436] hover:bg-[#1c3852]' },
+      libre: { label: 'Libre', cls: 'bg-[#fffdf8] text-[#5c5346] border-[#d6cbb5] hover:bg-[#f2ece0]' },
     };
     const cycle = { libre: 'trabajo', trabajo: 'playa', playa: 'libre' };
 
@@ -975,12 +986,12 @@
       .map(
         (item) => `
       <a href="${item.url}" target="_blank" rel="noopener noreferrer"
-         class="group rounded-xl border border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 p-3 transition flex flex-col justify-between gap-1.5">
+         class="group rounded-lg border border-[#ded5c3] bg-[#faf7f0] hover:border-[#c2542d] hover:bg-[#fffdf8] p-3 transition flex flex-col justify-between gap-1.5">
         <div class="flex items-center justify-between gap-1">
-          <span class="font-bold text-slate-900 group-hover:text-teal-700 text-xs sm:text-sm truncate">${item.name} ↗</span>
-          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${item.badge}</span>
+          <span class="font-bold text-[#102436] group-hover:text-[#c2542d] text-xs sm:text-sm truncate">${item.name} ↗</span>
+          <span class="font-data text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#f2ece0] text-[#5c5346] shrink-0">${item.badge}</span>
         </div>
-        <span class="text-[11px] text-slate-500 leading-snug">${item.subtitle}</span>
+        <span class="text-[11px] text-[#6d5f49] leading-snug">${item.subtitle}</span>
       </a>
     `
       )
@@ -1006,12 +1017,12 @@
     // Botones de unidad
     document.getElementById('unit-kmh').className =
       state.unit === 'kmh'
-        ? 'px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
-        : 'px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+        ? 'px-2 py-1 rounded-md bg-[#fffdf8] text-[#102436] shadow-xs transition'
+        : 'px-2 py-1 rounded-md text-[#5b6975] hover:text-[#102436] transition';
     document.getElementById('unit-kt').className =
       state.unit === 'kt'
-        ? 'px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
-        : 'px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+        ? 'px-2 py-1 rounded-md bg-[#fffdf8] text-[#102436] shadow-xs transition'
+        : 'px-2 py-1 rounded-md text-[#5b6975] hover:text-[#102436] transition';
 
     renderDayStrip(days);
     renderHero(day, days.length);
@@ -1027,8 +1038,8 @@
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       const isAct = btn.dataset.tab === tab;
       btn.className = isAct
-        ? 'tab-btn px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-teal-600 text-teal-700 whitespace-nowrap flex items-center gap-1.5'
-        : 'tab-btn px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5';
+        ? 'tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-[#c2542d] text-[#102436] whitespace-nowrap flex items-center gap-1.5'
+        : 'tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#5b6975] hover:text-[#102436] whitespace-nowrap flex items-center gap-1.5';
     });
     document.querySelectorAll('.tab-panel').forEach((p) => {
       p.classList.toggle('hidden', p.id !== `tab-${tab}`);

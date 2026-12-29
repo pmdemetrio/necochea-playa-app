@@ -1,14 +1,92 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 :root {
   color-scheme: light;
+  --paper: #faf7f0;
+  --paper-card: #fffdf8;
+  --paper-muted: #f2ece0;
+  --ink: #102436;
+  --ink-soft: #4e6171;
+  --rule: #ded5c3;
+  --rule-strong: #c5b89f;
+  --terracotta: #c2542d;
+  --terracotta-hover: #a64320;
+  --sea: #1b5e63;
+  --sea-deep: #0f2a3d;
 }
 
 html,
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 22%, #f1f5f9 100%);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--paper);
+  color: var(--ink);
   overflow-x: hidden;
+}
+
+/* Tipografía editorial */
+.font-editorial {
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.015em;
+}
+
+.font-data {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superficies estilo almanaque */
+.almanac-header {
+  background-color: rgba(250, 247, 240, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule);
+}
+
+.almanac-card {
+  background-color: var(--paper-card);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 0 rgba(16, 36, 54, 0.04);
+}
+
+.almanac-hero {
+  background-color: var(--sea-deep);
+  background-image:
+    radial-gradient(circle at 92% 14%, rgba(194, 84, 45, 0.16) 0%, transparent 42%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(250, 247, 240, 0.025) 0px,
+      rgba(250, 247, 240, 0.025) 1px,
+      transparent 1px,
+      transparent 28px
+    );
+  border: 1px solid #1b3b52;
+  color: #faf7f0;
+}
+
+.almanac-muted {
+  background-color: var(--paper-muted);
+}
+
+.almanac-rule {
+  border-color: var(--rule);
+}
+
+/* Semáforo costero sobrio */
+.badge-optimal {
+  background-color: #e6f3ec;
+  color: #195c45;
+  border-color: #b7dcc8;
+}
+
+.badge-acceptable {
+  background-color: #fdf2e1;
+  color: #935310;
+  border-color: #ebd0a0;
+}
+
+.badge-avoid {
+  background-color: #fbeceb;
+  color: #9b2c2c;
+  border-color: #e7c0be;
 }
 
 /* Scrollbar oculto para tiras horizontales en móvil */
@@ -25,11 +103,11 @@ body {
   height: 6px;
 }
 .table-scroll::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--paper-muted);
   border-radius: 9999px;
 }
 .table-scroll::-webkit-scrollbar-thumb {
-  background: #94a3b8;
+  background: var(--rule-strong);
   border-radius: 9999px;
 }
 
@@ -38,22 +116,22 @@ body {
   position: sticky;
   left: 0;
   z-index: 10;
-  background-color: #ffffff;
-  box-shadow: 2px 0 6px -4px rgba(15, 23, 42, 0.25);
+  background-color: var(--paper-card);
+  box-shadow: 2px 0 6px -4px rgba(16, 36, 54, 0.22);
 }
 
 thead .sticky-col {
-  background-color: #f8fafc;
+  background-color: var(--paper-muted);
   z-index: 15;
 }
 
 tr.row-now td {
-  background-color: #f0fdfa;
+  background-color: #f6efe2;
 }
 
 tr.row-now td.sticky-col {
-  background-color: #ccfbf1;
-  box-shadow: inset 3px 0 0 0 #0d9488, 2px 0 6px -4px rgba(15, 23, 42, 0.25);
+  background-color: #efe4d0;
+  box-shadow: inset 3px 0 0 0 var(--terracotta), 2px 0 6px -4px rgba(16, 36, 54, 0.22);
 }
 
 /* Flecha de dirección del viento */
@@ -64,11 +142,5 @@ tr.row-now td.sticky-col {
 
 /* Sliders de criterios */
 input[type='range'] {
-  accent-color: #0d9488;
-}
-
-/* Tarjeta translúcida limpia */
-.glass-card {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
+  accent-color: var(--terracotta);
 }
