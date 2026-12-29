@@ -1,4 +1,4 @@
-# Playa Necochea · Clima y Ventanas
+# Playa Necochea · Tiempo y Ventanas
 
 Aplicación web estática (mobile-first, pensada para **GitHub Pages**) para consultar el pronóstico hora por hora de **Necochea** (`-38.5545, -58.7396`) —temperatura, probabilidad de lluvia, viento medio, ráfagas, dirección y nubosidad— y calcular automáticamente las **mejores ventanas para ir a la playa** hoy, mañana y los próximos 7 días.
 
